@@ -1,6 +1,6 @@
 from sqlmodel import Session
 
-from cachet_adapter.models.database import ComponentGraph, ComponentRelationship
+from cachet_adapter.models.database import ComponentGraphTable, ComponentRelationship
 
 
 def test_get_mapping_all(mocked_client, load_component_triangle):
@@ -32,7 +32,7 @@ def test_get_mapping_all(mocked_client, load_component_triangle):
 
 
 def test_get_mapping_group(mocked_client, database, load_component_chain):
-    d_to_c = ComponentGraph(
+    d_to_c = ComponentGraphTable(
         from_group='special',
         from_component='d',
         to_component='c',
@@ -147,7 +147,7 @@ def test_get_recursive_dependencies_with_direct_route(mocked_client, load_compon
 
 
 def test_get_recursive_dependencies_with_required_after_optional(mocked_client, load_component_chain, database):
-    c_to_d = ComponentGraph(
+    c_to_d = ComponentGraphTable(
         from_component='c',
         to_component='d',
         relationship=ComponentRelationship.REQUIRES,
@@ -189,7 +189,7 @@ def test_get_recursive_dependencies_with_required_after_optional(mocked_client, 
 
 
 def test_get_recursive_dependencies_with_required_after_optional_upward(mocked_client, load_component_chain, database):
-    c_to_d = ComponentGraph(
+    c_to_d = ComponentGraphTable(
         from_component='c',
         to_component='d',
         relationship=ComponentRelationship.REQUIRES,

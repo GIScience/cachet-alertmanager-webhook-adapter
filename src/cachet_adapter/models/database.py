@@ -40,12 +40,18 @@ class ComponentRelationship(StrEnum):
     OPTIONAL = 'optional'
 
 
-class ComponentGraph(SQLModel, table=True):
+class ComponentGraph(SQLModel):
     from_group: str = Field(default=NONE_GROUP_STR, primary_key=True, index=True)
     from_component: str = Field(primary_key=True, index=True)
     to_group: str = Field(default=NONE_GROUP_STR, primary_key=True, index=True)
     to_component: str = Field(primary_key=True, index=True)
     relationship: ComponentRelationship
+
+
+class ComponentGraphTable(ComponentGraph, table=True):
+    # This class is required because pydantic (and hence FastAPI) cannot serialise subclasses of table=True:
+    # https://github.com/fastapi/sqlmodel/discussions/2162
+    pass
 
 
 class IncidentResolver(SQLModel, table=True):

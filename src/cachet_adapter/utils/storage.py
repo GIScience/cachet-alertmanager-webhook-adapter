@@ -7,11 +7,16 @@ from sqlmodel import Session, and_, not_, select
 
 from cachet_adapter.models.api import ComponentGraphResponse, FlatComponentGraph, NestedComponentGraph
 from cachet_adapter.models.cachet import ComponentStatus, IncidentComponent
-from cachet_adapter.models.database import ComponentGraph, ComponentRelationship, IncidentResolver, ScheduleResolver
+from cachet_adapter.models.database import (
+    ComponentGraphTable,
+    ComponentRelationship,
+    IncidentResolver,
+    ScheduleResolver,
+)
 from cachet_adapter.utils.cachet_api import CachetApi
 
 
-def upsert_mapping(db_session: Session, mappings: list[ComponentGraph]) -> NestedComponentGraph:
+def upsert_mapping(db_session: Session, mappings: list[ComponentGraphTable]) -> NestedComponentGraph:
     result = dict()
     for mapping in mappings:
         chain_down = subset_graph(
@@ -46,11 +51,11 @@ def delete_mapping(
     to_group: str,
     to_component: str,
 ) -> list[FlatComponentGraph]:
-    select_desired_mapping = select(ComponentGraph).where(
-        ComponentGraph.from_group == from_group,
-        ComponentGraph.from_component == from_component,
-        ComponentGraph.to_group == to_group,
-        ComponentGraph.to_component == to_component,
+    select_desired_mapping = select(ComponentGraphTable).where(
+        ComponentGraphTable.from_group == from_group,
+        ComponentGraphTable.from_component == from_component,
+        ComponentGraphTable.to_group == to_group,
+        ComponentGraphTable.to_component == to_component,
     )
     mapping = db_session.scalar(select_desired_mapping)
     if mapping:
@@ -69,17 +74,17 @@ def subset_graph(
     upward: bool = False,
 ) -> list[FlatComponentGraph]:
     result = []
-    stmt = select(ComponentGraph)
+    stmt = select(ComponentGraphTable)
     if upward:
         if group:
-            stmt = stmt.where(ComponentGraph.to_group == group)
+            stmt = stmt.where(ComponentGraphTable.to_group == group)
         if component:
-            stmt = stmt.where(ComponentGraph.to_component == component)
+            stmt = stmt.where(ComponentGraphTable.to_component == component)
     else:
         if group:
-            stmt = stmt.where(ComponentGraph.from_group == group)
+            stmt = stmt.where(ComponentGraphTable.from_group == group)
         if component:
-            stmt = stmt.where(ComponentGraph.from_component == component)
+            stmt = stmt.where(ComponentGraphTable.from_component == component)
 
     linked_components = db_session.exec(stmt).fetchall()
     result.extend(linked_components)
