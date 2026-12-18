@@ -1,4 +1,4 @@
-FROM ghcr.io/astral-sh/uv:0.12-python3.14-trixie-slim
+FROM ghcr.io/astral-sh/uv:0.14-python3.14-trixie-slim
 
 # curl is required for the health check in the docker-compose file
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \

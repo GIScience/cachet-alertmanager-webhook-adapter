@@ -1,6 +1,7 @@
 .idea
 .venv
 .env
+.gitlab-ci-local/
 
 data/components.json
 data/dependency_graph.csv
