@@ -7,6 +7,18 @@ and this project mostly adheres to [Semantic Versioning](https://semver.org/spec
 
 ## [Unreleased](https://gitlab.heigit.org/heigit/utils/cachet-adapter/-/compare/1.0.1...main)
 
+## [1.0.2](https://gitlab.heigit.org/heigit/utils/cachet-adapter/-/releases/1.0.2) - 2026-12-21
+
+### Fixed
+
+- allow alerts to have no job name label
+- broken serialisation of inherited pydantic models
+
+### Added
+
+- functionality to clean the local schedules db if it gets out of snyc (i.e. contains schedules that are neither on the
+  server nor in the current schedule window)
+
 ## [1.0.1](https://gitlab.heigit.org/heigit/utils/cachet-adapter/-/releases/1.0.1) - 2026-10-14
 
 ### Fixed
