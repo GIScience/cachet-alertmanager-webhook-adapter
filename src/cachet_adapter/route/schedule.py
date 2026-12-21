@@ -33,16 +33,16 @@ async def schedule(
 
     log.info(f'Calendar sync received with {len(scheduled_incidents)} event(s)')
 
-    schedule_ids = []
+    schedule_ids = set()
     with Session(request.app.state.db_engine) as db_session:
         for scheduled_incident in scheduled_incidents:
             schedule_id = process_schedule(
                 db_session=db_session, cachet_api=cachet_api, scheduled_incident=scheduled_incident
             )
             if schedule_id:
-                schedule_ids.append(schedule_id)
+                schedule_ids.add(schedule_id)
 
-        clean_schedules(prune=prune, schedule_ids=schedule_ids, cachet_api=cachet_api, db_session=db_session)
+        clean_schedules(prune=prune, current_schedule_ids=schedule_ids, cachet_api=cachet_api, db_session=db_session)
 
     return ScheduleResponse(schedule_ids=schedule_ids)
 
@@ -86,28 +86,29 @@ def process_schedule(
     return schedule_id
 
 
-def clean_schedules(prune: bool, schedule_ids: list[int], cachet_api: CachetApi, db_session: Session):
+def clean_schedules(prune: bool, current_schedule_ids: set[int], cachet_api: CachetApi, db_session: Session):
     schedule_ids_on_server = cachet_api.list_schedule_ids()
+    server_remaining_schedule_ids = schedule_ids_on_server.difference(current_schedule_ids)
 
-    unprocessed_schedule_ids = schedule_ids_on_server.difference(schedule_ids)
-
-    cachet_id_stmt = select(ScheduleResolver.cachet_id).where(ScheduleResolver.cachet_id.in_(unprocessed_schedule_ids))
-    known_schedule_ids = list(db_session.scalars(cachet_id_stmt).all())
-
-    if len(known_schedule_ids) > 0:
+    synced_remaining_schedule_ids_stmt = select(ScheduleResolver.cachet_id).where(
+        ScheduleResolver.cachet_id.in_(server_remaining_schedule_ids)
+    )
+    synced_remaining_schedule_ids = list(db_session.scalars(synced_remaining_schedule_ids_stmt).all())
+    if len(synced_remaining_schedule_ids) > 0:
         if prune:
-            cachet_api.delete_schedules(schedule_ids=known_schedule_ids)
-            delete_schedule_ids(db_session=db_session, schedule_ids=known_schedule_ids)
+            cachet_api.delete_schedules(schedule_ids=synced_remaining_schedule_ids)
+            delete_schedule_ids(db_session=db_session, schedule_ids=synced_remaining_schedule_ids)
         else:
             log.warning(
-                f'Schedules with IDs {known_schedule_ids} exist in cachet and the cachet adapter but not among '
+                f'Schedules with IDs {synced_remaining_schedule_ids} exist in cachet and the cachet adapter but not among '
                 'the provided events.'
             )
 
-    unknown_remaining_schedules = unprocessed_schedule_ids.difference(known_schedule_ids)
-    if len(unknown_remaining_schedules) > 0:
+    manually_created_schedules = server_remaining_schedule_ids.difference(synced_remaining_schedule_ids)
+    if len(manually_created_schedules) > 0:
         log.warning(
-            f'Schedules with IDs {unknown_remaining_schedules} remain on the server but are unknown to the adapter.'
+            f'Schedules with IDs {manually_created_schedules} remain on the server but are unknown to the adapter.'
+            f'They were potentially manually created and need to be manually curated.'
         )
 
 
