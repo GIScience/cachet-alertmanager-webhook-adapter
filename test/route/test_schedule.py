@@ -1,5 +1,9 @@
 from requests import Response
 from responses import matchers
+from sqlalchemy.sql.functions import count
+from sqlmodel import Session, select
+
+from cachet_adapter.models.database import ScheduleResolver
 
 
 def create_default_schedule(responses, mocked_client) -> Response:
@@ -433,6 +437,27 @@ def test_sync_deleted_schedule(mocked_client, responses):
     response = mocked_client.post('/schedule', json=schedule_request)
     assert response.status_code == 200
     assert response.json() == {'schedule_ids': [2]}
+
+
+def test_prune_local_leftovers(mocked_client, responses, database):
+    create_default_schedule(responses, mocked_client)
+
+    responses.get(
+        'http://test-cachet/api/schedules',
+        json={'data': []},
+    )
+
+    with Session(database) as db_session:
+        incidents = db_session.exec(select(count(ScheduleResolver.cachet_id))).one()
+        assert incidents == 1
+
+        schedule_request = []
+        response = mocked_client.post('/schedule', params={'prune': True}, json=schedule_request)
+        assert response.status_code == 200
+        assert response.json() == {'schedule_ids': []}
+
+        incidents = db_session.exec(select(count(ScheduleResolver.cachet_id))).one()
+        assert incidents == 0
 
 
 def test_ignore_manually_added_schedule(mocked_client, responses):

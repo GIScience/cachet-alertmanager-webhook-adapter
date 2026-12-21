@@ -104,6 +104,19 @@ def clean_schedules(prune: bool, current_schedule_ids: set[int], cachet_api: Cac
                 'the provided events.'
             )
 
+    local_remaining_schedule_ids_stmt = select(ScheduleResolver.cachet_id).where(
+        ~ScheduleResolver.cachet_id.in_(synced_remaining_schedule_ids)
+    )
+    local_remaining_schedule_ids = list(db_session.scalars(local_remaining_schedule_ids_stmt).all())
+    if len(local_remaining_schedule_ids) > 0:
+        if prune:
+            delete_schedule_ids(db_session=db_session, schedule_ids=local_remaining_schedule_ids)
+        else:
+            log.warning(
+                f'Schedules with IDs {local_remaining_schedule_ids} exist in the cachet adapter but neither on cachet '
+                f'nor among the provided events.'
+            )
+
     manually_created_schedules = server_remaining_schedule_ids.difference(synced_remaining_schedule_ids)
     if len(manually_created_schedules) > 0:
         log.warning(
