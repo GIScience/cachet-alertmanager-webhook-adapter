@@ -1,6 +1,5 @@
 from requests import Response
 from responses import matchers
-from sqlalchemy.sql.functions import count
 from sqlmodel import Session, select
 
 from cachet_adapter.models.database import ScheduleResolver
@@ -441,23 +440,46 @@ def test_sync_deleted_schedule(mocked_client, responses):
 
 def test_prune_local_leftovers(mocked_client, responses, database):
     create_default_schedule(responses, mocked_client)
+    with Session(database) as db_session:
+        # Put another schedule in the DB that is not on the server
+        db_session.add(ScheduleResolver(ics_uid='event-2', cachet_id=2))
 
     responses.get(
         'http://test-cachet/api/schedules',
-        json={'data': []},
+        json={'data': [{'id': '1'}]},
     )
+    responses.put(
+        'http://test-cachet/api/schedules/1',
+        match=[
+            matchers.json_params_matcher(
+                {
+                    'scheduled_at': '2025-11-07 05:31:56',
+                    'completed_at': '2027-11-07 06:31:56',
+                    'components': [{'id': 1, 'status': 6}],
+                }
+            )
+        ],
+        json={
+            'data': {'id': '1'},
+        },
+    )
+    schedule_request = [
+        {
+            'id': 'event-1',
+            'name': 'Schedule one',
+            'message': 'Updates',
+            'scheduled_at': '2025-11-07T05:31:56Z',
+            'completed_at': '2027-11-07T06:31:56Z',
+            'components': {'': ['a']},
+        }
+    ]
+    response = mocked_client.post('/schedule', params={'prune': True}, json=schedule_request)
+    assert response.status_code == 200
+    assert response.json() == {'schedule_ids': [1]}
 
     with Session(database) as db_session:
-        incidents = db_session.exec(select(count(ScheduleResolver.cachet_id))).one()
-        assert incidents == 1
-
-        schedule_request = []
-        response = mocked_client.post('/schedule', params={'prune': True}, json=schedule_request)
-        assert response.status_code == 200
-        assert response.json() == {'schedule_ids': []}
-
-        incidents = db_session.exec(select(count(ScheduleResolver.cachet_id))).one()
-        assert incidents == 0
+        incidents = db_session.exec(select(ScheduleResolver.ics_uid)).one()
+        assert incidents == 'event-1'
 
 
 def test_ignore_manually_added_schedule(mocked_client, responses):

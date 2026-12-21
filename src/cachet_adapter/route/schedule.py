@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from typing import Literal, Optional
 
 from fastapi import APIRouter
-from sqlmodel import Session, select
+from sqlmodel import Session, and_, select
 from starlette.requests import Request
 
 from cachet_adapter.models.api import ScheduledIncident, ScheduleResponse
@@ -88,36 +88,39 @@ def process_schedule(
 
 def clean_schedules(prune: bool, current_schedule_ids: set[int], cachet_api: CachetApi, db_session: Session):
     schedule_ids_on_server = cachet_api.list_schedule_ids()
-    server_remaining_schedule_ids = schedule_ids_on_server.difference(current_schedule_ids)
+    additional_schedule_ids_on_server = schedule_ids_on_server.difference(current_schedule_ids)
 
-    synced_remaining_schedule_ids_stmt = select(ScheduleResolver.cachet_id).where(
-        ScheduleResolver.cachet_id.in_(server_remaining_schedule_ids)
+    known_superfluous_schedule_ids_stmt = select(ScheduleResolver.cachet_id).where(
+        ScheduleResolver.cachet_id.in_(additional_schedule_ids_on_server)
     )
-    synced_remaining_schedule_ids = list(db_session.scalars(synced_remaining_schedule_ids_stmt).all())
-    if len(synced_remaining_schedule_ids) > 0:
+    known_superfluous_schedule_ids = list(db_session.scalars(known_superfluous_schedule_ids_stmt).all())
+    if len(known_superfluous_schedule_ids) > 0:
         if prune:
-            cachet_api.delete_schedules(schedule_ids=synced_remaining_schedule_ids)
-            delete_schedule_ids(db_session=db_session, schedule_ids=synced_remaining_schedule_ids)
+            cachet_api.delete_schedules(schedule_ids=known_superfluous_schedule_ids)
+            delete_schedule_ids(db_session=db_session, schedule_ids=known_superfluous_schedule_ids)
         else:
             log.warning(
-                f'Schedules with IDs {synced_remaining_schedule_ids} exist in cachet and the cachet adapter but not among '
+                f'Schedules with IDs {known_superfluous_schedule_ids} exist in cachet and the cachet adapter but not among '
                 'the provided events.'
             )
 
-    local_remaining_schedule_ids_stmt = select(ScheduleResolver.cachet_id).where(
-        ~ScheduleResolver.cachet_id.in_(synced_remaining_schedule_ids)
+    local_superfluous_schedule_ids_stmt = select(ScheduleResolver.cachet_id).where(
+        and_(
+            ~ScheduleResolver.cachet_id.in_(known_superfluous_schedule_ids),
+            ~ScheduleResolver.cachet_id.in_(current_schedule_ids),
+        )
     )
-    local_remaining_schedule_ids = list(db_session.scalars(local_remaining_schedule_ids_stmt).all())
-    if len(local_remaining_schedule_ids) > 0:
+    local_superfluous_schedule_ids = list(db_session.scalars(local_superfluous_schedule_ids_stmt).all())
+    if len(local_superfluous_schedule_ids) > 0:
         if prune:
-            delete_schedule_ids(db_session=db_session, schedule_ids=local_remaining_schedule_ids)
+            delete_schedule_ids(db_session=db_session, schedule_ids=local_superfluous_schedule_ids)
         else:
             log.warning(
-                f'Schedules with IDs {local_remaining_schedule_ids} exist in the cachet adapter but neither on cachet '
+                f'Schedules with IDs {local_superfluous_schedule_ids} exist in the cachet adapter but neither on cachet '
                 f'nor among the provided events.'
             )
 
-    manually_created_schedules = server_remaining_schedule_ids.difference(synced_remaining_schedule_ids)
+    manually_created_schedules = additional_schedule_ids_on_server.difference(known_superfluous_schedule_ids)
     if len(manually_created_schedules) > 0:
         log.warning(
             f'Schedules with IDs {manually_created_schedules} remain on the server but are unknown to the adapter.'

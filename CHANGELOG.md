@@ -7,6 +7,12 @@ and this project mostly adheres to [Semantic Versioning](https://semver.org/spec
 
 ## [Unreleased](https://gitlab.heigit.org/heigit/utils/cachet-adapter/-/compare/1.0.1...main)
 
+## [1.0.3](https://gitlab.heigit.org/heigit/utils/cachet-adapter/-/releases/1.0.3) - 2026-12-21
+
+### Fixed
+
+- cleaning the local schedules deleted all schedules from the DB
+
 ## [1.0.2](https://gitlab.heigit.org/heigit/utils/cachet-adapter/-/releases/1.0.2) - 2026-12-21
 
 ### Fixed

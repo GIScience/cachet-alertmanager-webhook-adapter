@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from typing import Optional, Sequence
 
@@ -14,6 +15,8 @@ from cachet_adapter.models.database import (
     ScheduleResolver,
 )
 from cachet_adapter.utils.cachet_api import CachetApi
+
+log = logging.getLogger(__name__)
 
 
 def upsert_mapping(db_session: Session, mappings: list[ComponentGraph]) -> NestedComponentGraph:
@@ -198,12 +201,14 @@ def get_schedule_id(db_session: Session, schedule_id: str) -> Optional[int]:
 
 
 def delete_incident_id(db_session: Session, incident_id: int) -> None:
+    log.info(f'Deleting incidents {incident_id} from local DB')
     stmt = delete(IncidentResolver).where(IncidentResolver.cachet_id == incident_id)
     db_session.exec(statement=stmt)
     db_session.commit()
 
 
 def delete_schedule_ids(db_session: Session, schedule_ids: Sequence[int]) -> None:
+    log.info(f'Deleting schedules {schedule_ids} from local DB')
     stmt = delete(ScheduleResolver).where(ScheduleResolver.cachet_id.in_(schedule_ids))
     db_session.exec(stmt)
     db_session.commit()
