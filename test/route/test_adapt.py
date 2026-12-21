@@ -6,7 +6,7 @@ from sqlmodel import Session
 from starlette.testclient import TestClient
 
 from cachet_adapter.api import app
-from cachet_adapter.models.database import ComponentGraphTable, ComponentRelationship
+from cachet_adapter.models.database import ComponentGraph, ComponentRelationship
 from cachet_adapter.settings import OverrideMode
 
 
@@ -529,7 +529,7 @@ def test_adapt_links_incidents_to_dependent_components(mocked_client, responses,
 
 
 def test_adapt_links_incidents_to_dependent_components_respects_group(database, mocked_client, responses):
-    c_to_d = ComponentGraphTable(
+    c_to_d = ComponentGraph(
         from_group='special',
         from_component='d',
         to_component='a',

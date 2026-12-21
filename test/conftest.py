@@ -8,7 +8,7 @@ from sqlmodel import Session, SQLModel, create_engine
 from starlette.testclient import TestClient
 
 from cachet_adapter.api import app
-from cachet_adapter.models.database import ComponentGraphTable, ComponentRelationship
+from cachet_adapter.models.database import ComponentGraph, ComponentRelationship
 from cachet_adapter.settings import OverrideMode
 from cachet_adapter.utils.cachet_api import CachetApi
 
@@ -54,12 +54,12 @@ def mocked_client(database, mocked_api) -> TestClient:
 
 @pytest.fixture
 def load_component_chain(database) -> None:
-    a_to_b = ComponentGraphTable(
+    a_to_b = ComponentGraph(
         from_component='a',
         to_component='b',
         relationship=ComponentRelationship.REQUIRES,
     )
-    b_to_c = ComponentGraphTable(
+    b_to_c = ComponentGraph(
         from_component='b',
         to_component='c',
         relationship=ComponentRelationship.OPTIONAL,
@@ -73,7 +73,7 @@ def load_component_chain(database) -> None:
 
 @pytest.fixture
 def load_component_triangle(database, load_component_chain) -> None:
-    a_to_c = ComponentGraphTable(
+    a_to_c = ComponentGraph(
         from_component='a',
         to_component='c',
         relationship=ComponentRelationship.REQUIRES,

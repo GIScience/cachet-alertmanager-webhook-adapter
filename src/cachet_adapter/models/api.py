@@ -3,7 +3,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel
 
 from cachet_adapter.models import UtcDateTime
-from cachet_adapter.models.database import ComponentGraph
+from cachet_adapter.models.database import ComponentGraphBase
 
 
 class AdaptResponse(BaseModel):
@@ -23,10 +23,10 @@ class ScheduleResponse(BaseModel):
     schedule_ids: list[int]
 
 
-class ComponentGraphResponse(ComponentGraph):
+class ComponentGraphResponse(ComponentGraphBase):
     transitive: bool = False
 
 
-type FlatComponentGraph = ComponentGraph | ComponentGraphResponse
+type FlatComponentGraph = list[ComponentGraphBase | ComponentGraphResponse]
 
-type NestedComponentGraph = dict[str, dict[str, list[FlatComponentGraph]]]
+type NestedComponentGraph = dict[str, dict[str, FlatComponentGraph]]

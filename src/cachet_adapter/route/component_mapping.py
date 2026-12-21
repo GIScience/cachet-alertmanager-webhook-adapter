@@ -8,7 +8,7 @@ from starlette.requests import Request
 from cachet_adapter.models.api import FlatComponentGraph, NestedComponentGraph
 from cachet_adapter.models.database import (
     NONE_GROUP_STR,
-    ComponentGraphTable,
+    ComponentGraph,
 )
 from cachet_adapter.utils.storage import delete_mapping, subset_graph, upsert_mapping
 
@@ -23,7 +23,7 @@ def get_component_mapping(
     component: Optional[str] = None,
     recursive: bool = False,
     upward: bool = False,
-) -> list[FlatComponentGraph]:
+) -> FlatComponentGraph:
     if component:
         group = group or NONE_GROUP_STR
 
@@ -43,9 +43,9 @@ def get_component_mapping(
 
 @router.put(path='', status_code=201, summary='Alter the component mapping graph')
 def alter_component_mapping(
-    mapping: ComponentGraphTable,
+    mapping: ComponentGraph,
     request: Request,
-) -> list[FlatComponentGraph]:
+) -> FlatComponentGraph:
     with Session(request.app.state.db_engine) as db_session:
         linked_components = upsert_mapping(db_session=db_session, mappings=[mapping])
     return linked_components.popitem()[1].popitem()[1]
@@ -53,13 +53,13 @@ def alter_component_mapping(
 
 @router.post(path='', status_code=200, summary='Alter the component mapping graph with multiple dependencies')
 def alter_component_mappings(
-    mappings: list[ComponentGraphTable],
+    mappings: list[ComponentGraph],
     request: Request,
     prune: bool = False,
 ) -> NestedComponentGraph:
     with Session(request.app.state.db_engine) as db_session:
         if prune:
-            stmt = delete(ComponentGraphTable)
+            stmt = delete(ComponentGraph)
             db_session.exec(stmt)
             db_session.commit()
 
@@ -75,7 +75,7 @@ def delete_component_mapping(
     to_group: str,
     to_component: str,
     request: Request,
-) -> list[FlatComponentGraph]:
+) -> FlatComponentGraph:
     with Session(request.app.state.db_engine) as db_session:
         linked_components = delete_mapping(
             db_session=db_session,
