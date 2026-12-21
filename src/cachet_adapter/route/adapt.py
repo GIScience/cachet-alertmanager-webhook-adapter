@@ -100,7 +100,7 @@ def process_alert(
     secondary_component_incident_visible: bool = True,
 ) -> Optional[int]:
     alert_component_group = alert.labels.cachet_group or alert.labels.org or NONE_GROUP_STR
-    alert_component_name = alert.labels.cachet_component or alert.labels.job
+    alert_component_name = alert.labels.cachet_component or alert.labels.job or 'unknown_component'
     log.debug(
         f'Adapting alert {alert.fingerprint}: {alert_component_group}.{alert_component_name} '
         f'({alert.status}, severity={alert.labels.severity})'

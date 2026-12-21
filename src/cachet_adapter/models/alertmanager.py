@@ -28,7 +28,7 @@ class AlertmanagerStatusObject(BaseModel):
 
 
 class AlertmanagerLabel(BaseModel):
-    job: str
+    job: Optional[str] = None
     cachet_group: Optional[str] = None
     cachet_component: Optional[str] = None
     cachet_incident_force: bool = False
